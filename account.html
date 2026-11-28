@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Личный кабинет RestoFood: профиль и заказы.">
+  <title>Личный кабинет — RestoFood</title>
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="logo" href="index.html">
+        <img src="images/logo.svg" alt="Логотип RestoFood: вилка и ложка на оранжевом фоне" width="44" height="44">
+        RestoFood
+      </a>
+      <nav class="main-nav">
+        <ul>
+          <li><a href="index.html">Главная</a></li>
+          <li><a href="catalog.html">Меню</a></li>
+          <li><a href="cart.html">Корзина</a></li>
+          <li><a href="contacts.html">Контакты</a></li>
+          <li><a href="about.html">О проекте</a></li>
+          <li><a class="active" href="login.html" data-account-link>Войти</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Личный кабинет</h1>
+    <p class="load-state" id="account-status" role="status">Загружаем данные…</p>
+
+    <div class="account" id="account" hidden>
+      <section class="account__profile" aria-labelledby="profile-title">
+        <h2 id="profile-title">Профиль</h2>
+        <dl class="account__details">
+          <dt>Имя</dt>
+          <dd id="profile-name"></dd>
+          <dt>Почта</dt>
+          <dd id="profile-email"></dd>
+          <dt>Телефон</dt>
+          <dd id="profile-phone"></dd>
+          <dt>С нами с</dt>
+          <dd id="profile-created"></dd>
+        </dl>
+        <button class="btn btn--outline btn--small" id="logout" type="button">Выйти</button>
+      </section>
+
+      <section class="account__orders" aria-labelledby="orders-title">
+        <h2 id="orders-title">Мои заказы</h2>
+        <div class="empty-state" id="orders-empty" hidden>
+          <p>Вы ещё ничего не заказывали.</p>
+          <a class="btn" href="catalog.html">Перейти в меню</a>
+        </div>
+        <div id="orders-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div>
+        <p><strong>RestoFood</strong></p>
+        <p>Готовим с душой — доставляем с заботой.</p>
+      </div>
+      <div>
+        <p>г. Санкт-Петербург, ул. 1-я Красноармейская, д. 1</p>
+        <p><a href="tel:+78121234567">+7 (812) 123-45-67</a></p>
+        <p>Ежедневно с 10:00, доставка с 11:00</p>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="catalog.html">Меню</a></li>
+          <li><a href="cart.html">Корзина</a></li>
+          <li><a href="contacts.html">Контакты</a></li>
+          <li><a href="about.html">О проекте</a></li>
+        </ul>
+      </nav>
+      <p class="site-footer__copy">© 2026 RestoFood. Учебный проект.</p>
+    </div>
+  </footer>
+
+  <script src="js/common.js" defer></script>
+  <script src="js/account.js" defer></script>
+</body>
+</html>

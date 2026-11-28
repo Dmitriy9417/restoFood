@@ -1,13 +1,14 @@
 /*
  * Корзина (cart.html):
- * состав заказа, изменение количества с пересчётом суммы,
- * итог в валютах по курсу ЦБ РФ, проверка формы оформления и статус заказа.
+ * состав заказа (названия и цены блюд — с сервера), изменение количества
+ * с пересчётом суммы, итог в валютах по курсу ЦБ РФ, оформление заказа
+ * на сервере (только после входа) и статус заказа из базы.
  */
 
+// Те же правила, что на сервере; окончательную сумму всё равно считает сервер.
 const FREE_DELIVERY_FROM = 1000;
 const DELIVERY_PRICE = 199;
-const STATUS_STEP_DELAY_MS = 6000;
-const DELIVERY_MINUTES = 45;
+const STATUS_REFRESH_MS = 10000;
 
 const cartSection = document.getElementById("cart");
 const cartList = document.getElementById("cart-list");
@@ -16,8 +17,14 @@ const checkoutForm = document.getElementById("checkout-form");
 const ratesStatus = document.getElementById("rates-status");
 const ratesRetryButton = document.getElementById("rates-retry");
 const foreignList = document.getElementById("summary-foreign");
+const cartStatus = document.getElementById("cart-status");
+const checkoutGuest = document.getElementById("checkout-guest");
+const checkoutError = document.getElementById("checkout-error");
+const checkoutSubmit = document.getElementById("checkout-submit");
 
 let exchangeRates = null;
+let dishesById = {};   // все блюда меню с сервера: { id: блюдо }
+let statusTimer = null;
 
 /* ---------- Подсчёт ---------- */
 
@@ -25,7 +32,7 @@ let exchangeRates = null;
 function getCartLines() {
   const cart = loadCart();
   return Object.keys(cart)
-    .map(function (id) { return { dish: findDishById(id), quantity: cart[id] }; })
+    .map(function (id) { return { dish: dishesById[id], quantity: cart[id] }; })
     .filter(function (line) { return line.dish && line.quantity > 0; });
 }
 
@@ -194,68 +201,104 @@ function toggleExactTimeField() {
   if (!isLater) clearFieldError(checkoutForm.elements.exact_time);
 }
 
-function handleCheckoutSubmit(event) {
+/** Поля формы и поля запроса к серверу называются по-разному только для времени доставки. */
+const SERVER_FIELD_TO_FORM = { delivery_time: "exact_time" };
+
+function buildOrderRequest() {
+  const elements = checkoutForm.elements;
+  return {
+    items: getCartLines().map(function (line) {
+      return { dish_id: line.dish.id, quantity: line.quantity };
+    }),
+    name: elements.name.value.trim(),
+    phone: elements.phone.value.trim(),
+    address: elements.address.value.trim(),
+    delivery_time: elements.time.value === "later" ? elements.exact_time.value : null,
+    payment: elements.payment.value,
+    comment: elements.comment.value.trim()
+  };
+}
+
+async function handleCheckoutSubmit(event) {
   event.preventDefault();
   checkoutForm.dataset.submitted = "true";
+  hideFormError(checkoutError);
 
   if (getCartLines().length === 0) return;
   if (!validateForm(checkoutForm, CHECKOUT_RULES)) return;
 
-  // Отправлять пока некуда (сервер появится в ПР 3) — показываем результат на странице.
-  const order = {
-    number: Math.floor(1000 + Math.random() * 9000),
-    name: checkoutForm.elements.name.value.trim(),
-    address: checkoutForm.elements.address.value.trim(),
-    exactTime: checkoutForm.elements.time.value === "later" ? checkoutForm.elements.exact_time.value : null,
-    total: calculateTotals(getCartLines()).total,
-    createdAt: new Date()
-  };
+  setFormBusy(checkoutSubmit, true, "Отправляем заказ…");
+  try {
+    const order = await apiRequest("/api/orders", { method: "POST", body: buildOrderRequest() });
 
-  clearCart();
-  checkoutForm.reset();
-  delete checkoutForm.dataset.submitted;
-  cartSection.hidden = true;
-  showOrderStatus(order);
+    clearCart();
+    checkoutForm.reset();
+    delete checkoutForm.dataset.submitted;
+    cartSection.hidden = true;
+    showOrderStatus(order);
+  } catch (error) {
+    if (error.status === 401) {
+      // Сессия закончилась, пока пользователь заполнял форму
+      showCheckoutForGuest();
+      return;
+    }
+    const fieldErrors = {};
+    Object.keys(error.fieldErrors).forEach(function (name) {
+      fieldErrors[SERVER_FIELD_TO_FORM[name] || name] = error.fieldErrors[name];
+    });
+    error.fieldErrors = fieldErrors;
+    showServerErrors(checkoutForm, error, checkoutError);
+  } finally {
+    setFormBusy(checkoutSubmit, false);
+  }
+}
+
+function showCheckoutForGuest() {
+  checkoutForm.hidden = true;
+  checkoutSubmit.hidden = true;
+  checkoutGuest.hidden = false;
+}
+
+/** Для вошедшего пользователя — форма с его именем и телефоном из профиля. */
+function showCheckoutForUser(user) {
+  checkoutGuest.hidden = true;
+  checkoutForm.hidden = false;
+  checkoutSubmit.hidden = false;
+  if (!checkoutForm.elements.name.value) checkoutForm.elements.name.value = user.name;
+  if (!checkoutForm.elements.phone.value) checkoutForm.elements.phone.value = user.phone;
 }
 
 /* ---------- Статус заказа ---------- */
 
-function formatTime(date) {
-  return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-}
-
 function showOrderStatus(order) {
   const section = document.getElementById("order-status");
-  const deliveryAt = order.exactTime ||
-    formatTime(new Date(order.createdAt.getTime() + DELIVERY_MINUTES * 60000));
+  const deliveryAt = order.deliveryTime || formatTime(order.expectedAt);
 
-  document.getElementById("order-status-title").textContent = "Статус заказа № " + order.number;
+  document.getElementById("order-status-title").textContent = "Статус заказа № " + order.id;
   document.getElementById("order-status-lead").textContent =
     order.name + ", заказ на " + formatRubles(order.total) + " оформлен в " + formatTime(order.createdAt) +
     ". Адрес: " + order.address + ". Ожидаемое время доставки — " + deliveryAt + ".";
+  document.getElementById("status-steps").replaceChildren(createStatusSteps(order));
 
-  section.hidden = false;
-  section.tabIndex = -1;
-  section.focus();
+  if (section.hidden) {
+    section.hidden = false;
+    section.tabIndex = -1;
+    section.focus();
+  }
 
-  advanceOrderStatus(0);
+  // Пока заказ не доставлен, раз в несколько секунд спрашиваем у сервера новый статус
+  clearTimeout(statusTimer);
+  if (order.status !== "delivered") {
+    statusTimer = setTimeout(function () { refreshOrderStatus(order.id); }, STATUS_REFRESH_MS);
+  }
 }
 
-/** Отмечает этап stepIndex текущим, предыдущие — выполненными, и планирует следующий. */
-function advanceOrderStatus(stepIndex) {
-  const steps = document.querySelectorAll("#status-steps li");
-  const now = formatTime(new Date());
-
-  steps.forEach(function (step, index) {
-    step.classList.toggle("is-done", index < stepIndex || (index === stepIndex && index === steps.length - 1));
-    step.classList.toggle("is-current", index === stepIndex && index < steps.length - 1);
-    if (index === stepIndex) {
-      step.querySelector("span").textContent = (index === 0 ? "" : "с ") + now;
-    }
-  });
-
-  if (stepIndex < steps.length - 1) {
-    setTimeout(function () { advanceOrderStatus(stepIndex + 1); }, STATUS_STEP_DELAY_MS);
+async function refreshOrderStatus(orderId) {
+  try {
+    showOrderStatus(await apiRequest("/api/orders/" + orderId));
+  } catch (error) {
+    // Временная ошибка сети — попробуем ещё раз позже
+    statusTimer = setTimeout(function () { refreshOrderStatus(orderId); }, STATUS_REFRESH_MS);
   }
 }
 
@@ -272,7 +315,7 @@ cartList.addEventListener("input", function (event) {
   }
   clearFieldError(input);
 
-  const dish = findDishById(input.dataset.qtyFor);
+  const dish = dishesById[input.dataset.qtyFor];
   const quantity = Number(input.value);
   setCartQuantity(dish.id, quantity);
   updateCartItem(input.closest(".cart-item"), dish, quantity);
@@ -304,5 +347,22 @@ enableCharCounter(checkoutForm.elements.comment, document.getElementById("commen
 
 /* ---------- Запуск ---------- */
 
-renderCart();
+async function startCart() {
+  showLoadState(cartStatus, "loading", "Загружаем корзину…");
+  try {
+    const results = await Promise.all([apiRequest("/api/dishes"), getCurrentUser()]);
+    dishesById = {};
+    results[0].forEach(function (dish) { dishesById[dish.id] = dish; });
+
+    if (results[1]) showCheckoutForUser(results[1]);
+    else showCheckoutForGuest();
+
+    showLoadState(cartStatus, "ready", "");
+    renderCart();
+  } catch (error) {
+    showLoadState(cartStatus, "error", "Не удалось загрузить корзину. " + error.message, startCart);
+  }
+}
+
+startCart();
 loadRatesForCart();

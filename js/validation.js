@@ -124,3 +124,48 @@ function enableCharCounter(textarea, counter) {
   textarea.addEventListener("input", update);
   update();
 }
+
+function checkPassword(value) {
+  if (value === "") return "Придумайте пароль.";
+  if (value.length < 8) return "Пароль должен быть не короче 8 символов.";
+  if (new TextEncoder().encode(value).length > 72) return "Пароль слишком длинный — не больше 72 латинских символов.";
+  if (!/[A-Za-zА-Яа-яЁё]/.test(value) || !/\d/.test(value)) return "В пароле должны быть и буквы, и цифры.";
+  return "";
+}
+
+/* ---------- Ошибки, которые вернул сервер ---------- */
+
+/**
+ * Сервер проверяет данные ещё раз. Если он нашёл ошибки в полях,
+ * они выводятся под теми же полями, что и ошибки проверки в браузере;
+ * общее сообщение — в блоке formError (например, «нет связи с сервером»).
+ */
+function showServerErrors(form, error, formError) {
+  let firstInvalid = null;
+  Object.keys(error.fieldErrors || {}).forEach(function (name) {
+    const field = form.elements[name];
+    if (!field) return;
+    const input = field.length && !field.tagName ? field[0] : field;
+    showFieldError(input, error.fieldErrors[name]);
+    if (!firstInvalid) firstInvalid = input;
+  });
+
+  if (formError) {
+    formError.textContent = error.message;
+    formError.hidden = false;
+  }
+  if (firstInvalid) firstInvalid.focus();
+}
+
+function hideFormError(formError) {
+  if (!formError) return;
+  formError.textContent = "";
+  formError.hidden = true;
+}
+
+/** Блокирует кнопку отправки, пока ждём ответа сервера, и меняет её подпись. */
+function setFormBusy(button, busy, busyLabel) {
+  if (!button.dataset.label) button.dataset.label = button.textContent;
+  button.disabled = busy;
+  button.textContent = busy ? busyLabel : button.dataset.label;
+}

@@ -1,7 +1,8 @@
 /*
  * Страница меню (catalog.html):
- * фильтры, поиск и сортировка без перезагрузки страницы,
- * добавление в корзину и цены в другой валюте по курсу ЦБ РФ.
+ * блюда и категории приходят с сервера; фильтры, поиск и сортировка
+ * передаются серверу параметрами запроса, страница не перезагружается.
+ * Цены в другой валюте — по курсу ЦБ РФ.
  */
 
 const MAX_FILTER_PRICE = 100000;
@@ -11,12 +12,14 @@ const sortSelect = document.getElementById("sort");
 const currencySelect = document.getElementById("currency");
 const catalogGrid = document.getElementById("catalog-grid");
 const catalogCount = document.getElementById("catalog-count");
+const catalogStatus = document.getElementById("catalog-status");
 const emptyState = document.getElementById("catalog-empty");
 const ratesStatus = document.getElementById("rates-status");
 const ratesRetryButton = document.getElementById("rates-retry");
 
 let exchangeRates = null; // заполняется после ответа сервера ЦБ
 let searchTimer = null;
+let lastRequestId = 0;    // номер последнего запроса меню: устаревшие ответы игнорируются
 
 /* ---------- Фильтр: чтение и проверка формы ---------- */
 
@@ -52,55 +55,65 @@ function validatePriceRange() {
   return !invalidInput;
 }
 
-/** Собирает условия фильтрации из формы. */
-function readFilters() {
+/** Собирает условия фильтрации из формы в параметры запроса к серверу. */
+function buildDishesQuery() {
   const elements = filtersForm.elements;
-  const priceIsValid = validatePriceRange();
+  const params = new URLSearchParams();
+  const query = elements.q.value.trim();
 
-  return {
-    query: elements.q.value.trim().toLowerCase(),
-    category: elements.category.value,
-    // Если цена введена с ошибкой, фильтр по цене не применяется, остальные — работают.
-    minPrice: priceIsValid && elements.price_min.value !== "" ? Number(elements.price_min.value) : null,
-    maxPrice: priceIsValid && elements.price_max.value !== "" ? Number(elements.price_max.value) : null,
-    vegOnly: elements.veg.checked,
-    spicyOnly: elements.hot.checked
-  };
+  if (query) params.set("q", query);
+  if (elements.category.value) params.set("category", elements.category.value);
+  // Если цена введена с ошибкой, фильтр по цене не применяется, остальные — работают.
+  if (validatePriceRange()) {
+    if (elements.price_min.value !== "") params.set("min_price", elements.price_min.value);
+    if (elements.price_max.value !== "") params.set("max_price", elements.price_max.value);
+  }
+  if (elements.veg.checked) params.set("veg", "true");
+  if (elements.hot.checked) params.set("spicy", "true");
+  params.set("sort", sortSelect.value);
+  return params;
 }
 
-function dishMatchesFilters(dish, filters) {
-  if (filters.query && !dish.name.toLowerCase().includes(filters.query)) return false;
-  if (filters.category && dish.category !== filters.category) return false;
-  if (filters.minPrice !== null && dish.price < filters.minPrice) return false;
-  if (filters.maxPrice !== null && dish.price > filters.maxPrice) return false;
-  if (filters.vegOnly && !dish.veg) return false;
-  if (filters.spicyOnly && !dish.spicy) return false;
-  return true;
+/* ---------- Загрузка и вывод карточек ---------- */
+
+async function loadCatalog() {
+  const requestId = ++lastRequestId;
+  showLoadState(catalogStatus, "loading", "Загружаем меню…");
+  catalogGrid.setAttribute("aria-busy", "true");
+
+  try {
+    const dishes = await apiRequest("/api/dishes?" + buildDishesQuery());
+    if (requestId !== lastRequestId) return; // пока ждали ответ, пользователь изменил фильтры
+    renderCatalog(dishes);
+    showLoadState(catalogStatus, "ready", "");
+  } catch (error) {
+    if (requestId !== lastRequestId) return;
+    showLoadState(catalogStatus, "error", "Не удалось загрузить меню. " + error.message, loadCatalog);
+  } finally {
+    if (requestId === lastRequestId) catalogGrid.removeAttribute("aria-busy");
+  }
 }
 
-function sortDishes(dishes, sortMode) {
-  const sorted = dishes.slice();
-  if (sortMode === "price-asc") sorted.sort(function (a, b) { return a.price - b.price; });
-  if (sortMode === "price-desc") sorted.sort(function (a, b) { return b.price - a.price; });
-  if (sortMode === "name") sorted.sort(function (a, b) { return a.name.localeCompare(b.name, "ru"); });
-  // "popular" — порядок как в DISHES (по популярности)
-  return sorted;
-}
-
-/* ---------- Вывод карточек ---------- */
-
-function renderCatalog() {
-  const filters = readFilters();
-  const visibleDishes = sortDishes(
-    DISHES.filter(function (dish) { return dishMatchesFilters(dish, filters); }),
-    sortSelect.value
-  );
-
-  catalogGrid.replaceChildren(...visibleDishes.map(function (dish) { return createDishCard(dish); }));
-
-  catalogCount.textContent = "(" + visibleDishes.length + ")";
-  emptyState.hidden = visibleDishes.length > 0;
+function renderCatalog(dishes) {
+  catalogGrid.replaceChildren(...dishes.map(function (dish) { return createDishCard(dish); }));
+  catalogCount.textContent = "(" + dishes.length + ")";
+  emptyState.hidden = dishes.length > 0;
   showForeignPrices();
+}
+
+/** Список категорий в фильтре тоже берётся из базы. */
+async function loadCategories() {
+  const select = filtersForm.elements.category;
+  try {
+    const categories = await apiRequest("/api/categories");
+    categories.forEach(function (category) {
+      const option = createElement("option", "", category.name);
+      option.value = category.id;
+      select.append(option);
+    });
+  } catch (error) {
+    // Без списка категорий меню всё равно работает: остаётся вариант «Все блюда».
+  }
 }
 
 function resetFilters() {
@@ -155,26 +168,26 @@ async function loadRatesForCatalog() {
 /* ---------- Обработчики событий ---------- */
 
 filtersForm.addEventListener("submit", function (event) {
-  event.preventDefault(); // отправлять некуда — фильтруем прямо на странице
-  renderCatalog();
+  event.preventDefault(); // страницу не перезагружаем — запрашиваем данные у сервера
+  loadCatalog();
 });
 
 filtersForm.addEventListener("input", function (event) {
   if (event.target.name === "q") {
     // Поиск — с небольшой задержкой, чтобы не перерисовывать на каждую букву
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderCatalog, 250);
+    searchTimer = setTimeout(loadCatalog, 300);
   } else {
-    renderCatalog();
+    loadCatalog();
   }
 });
 
 filtersForm.addEventListener("reset", function () {
   // Событие reset приходит до очистки полей, поэтому перерисовываем в следующем такте
-  setTimeout(renderCatalog);
+  setTimeout(loadCatalog);
 });
 
-sortSelect.addEventListener("change", renderCatalog);
+sortSelect.addEventListener("change", loadCatalog);
 currencySelect.addEventListener("change", showForeignPrices);
 ratesRetryButton.addEventListener("click", loadRatesForCatalog);
 document.getElementById("catalog-empty-reset").addEventListener("click", resetFilters);
@@ -183,11 +196,16 @@ enableAddToCartButtons(catalogGrid);
 
 /* ---------- Запуск ---------- */
 
-// Категорию можно передать в адресе: catalog.html?category=asia
-const startCategory = new URLSearchParams(location.search).get("category");
-if (startCategory && CATEGORY_NAMES[startCategory]) {
-  filtersForm.elements.category.value = startCategory;
+async function startCatalog() {
+  await loadCategories();
+  // Категорию можно передать в адресе: catalog.html?category=asia
+  const startCategory = new URLSearchParams(location.search).get("category");
+  const select = filtersForm.elements.category;
+  if (startCategory && select.querySelector('option[value="' + CSS.escape(startCategory) + '"]')) {
+    select.value = startCategory;
+  }
+  loadCatalog();
 }
 
-renderCatalog();
+startCatalog();
 loadRatesForCatalog();

@@ -22,6 +22,7 @@
           <li><a href="cart.html">Корзина</a></li>
           <li><a class="active" href="contacts.html">Контакты</a></li>
           <li><a href="about.html">О проекте</a></li>
+          <li><a href="login.html" data-account-link>Войти</a></li>
         </ul>
       </nav>
     </div>
@@ -74,7 +75,7 @@
       <section class="feedback-form">
         <h2>Напишите нам</h2>
         <p class="section__lead">Вопрос о заказе, отзыв или предложение — ответим в течение дня.</p>
-        <form id="feedback-form" action="#" method="post" novalidate>
+        <form id="feedback-form" action="/api/feedback" method="post" novalidate>
           <div class="form-field">
             <label for="name">Имя</label>
             <input type="text" id="name" name="name" autocomplete="name" maxlength="50">
@@ -104,7 +105,8 @@
           <div class="form-field">
             <label class="form-check"><input type="checkbox" id="agree" name="agree"> Согласен(на) на обработку персональных данных</label>
           </div>
-          <button class="btn" type="submit">Отправить</button>
+          <p class="form-error" id="feedback-error" role="alert" hidden></p>
+          <button class="btn" id="feedback-submit" type="submit">Отправить</button>
         </form>
 
         <div class="form-success form-success--block" id="feedback-success" role="status" tabindex="-1" hidden>
@@ -139,7 +141,6 @@
     </div>
   </footer>
 
-  <script src="js/data.js" defer></script>
   <script src="js/common.js" defer></script>
   <script src="js/validation.js" defer></script>
   <script src="js/contacts.js" defer></script>

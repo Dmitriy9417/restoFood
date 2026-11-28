@@ -66,12 +66,44 @@ function showFeedbackSuccess() {
   feedbackSuccess.focus();
 }
 
-function handleFeedbackSubmit(event) {
+async function handleFeedbackSubmit(event) {
   event.preventDefault();
   feedbackForm.dataset.submitted = "true";
+  const errorBox = document.getElementById("feedback-error");
+  const submit = document.getElementById("feedback-submit");
+  hideFormError(errorBox);
 
   if (!validateForm(feedbackForm, FEEDBACK_RULES)) return;
-  showFeedbackSuccess();
+
+  const elements = feedbackForm.elements;
+  setFormBusy(submit, true, "Отправляем…");
+  try {
+    // Сообщение сохраняется в базе; сервер ещё раз проверяет все поля
+    await apiRequest("/api/feedback", {
+      method: "POST",
+      body: {
+        name: elements.name.value.trim(),
+        email: elements.email.value.trim(),
+        topic: elements.topic.value,
+        order_number: elements.order_number.value.trim(),
+        message: elements.message.value.trim(),
+        agree: elements.agree.checked
+      }
+    });
+    showFeedbackSuccess();
+  } catch (error) {
+    showServerErrors(feedbackForm, error, errorBox);
+  } finally {
+    setFormBusy(submit, false);
+  }
+}
+
+/** Вошедшему пользователю не нужно вводить имя и почту заново. */
+async function prefillFeedbackForm() {
+  const user = await getCurrentUser();
+  if (!user) return;
+  if (!feedbackForm.elements.name.value) feedbackForm.elements.name.value = user.name;
+  if (!feedbackForm.elements.email.value) feedbackForm.elements.email.value = user.email;
 }
 
 function resetFeedbackForm() {
@@ -90,3 +122,4 @@ document.getElementById("feedback-again").addEventListener("click", resetFeedbac
 
 enableLiveValidation(feedbackForm, FEEDBACK_RULES);
 enableCharCounter(feedbackForm.elements.message, document.getElementById("message-counter"));
+prefillFeedbackForm();

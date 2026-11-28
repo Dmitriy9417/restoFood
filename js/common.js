@@ -1,10 +1,93 @@
 /*
  * Общие функции для всех страниц:
- * хранение корзины, счётчик в меню, форматирование цен и сборка карточки блюда.
+ * запросы к серверу, вход пользователя в шапке, хранение корзины,
+ * форматирование цен и дат, сборка карточки блюда и статуса заказа.
  */
 
 const CART_STORAGE_KEY = "restofood-cart";
 const MAX_DISH_QUANTITY = 20;
+
+/* ---------- Запросы к серверу ---------- */
+
+/** Ошибка ответа сервера: текст для пользователя, код ответа и ошибки по полям формы. */
+class ApiError extends Error {
+  constructor(message, status, fieldErrors) {
+    super(message);
+    this.status = status;
+    this.fieldErrors = fieldErrors || {};
+  }
+}
+
+/**
+ * Запрос к API сервера. Возвращает разобранный JSON,
+ * а при ошибке выбрасывает ApiError с понятным текстом.
+ * options: { method, body } — body отправляется в формате JSON.
+ */
+async function apiRequest(path, options) {
+  const settings = options || {};
+  const init = {
+    method: settings.method || "GET",
+    headers: { Accept: "application/json" },
+    credentials: "same-origin" // cookie сессии отправляется вместе с запросом
+  };
+  if (settings.body !== undefined) {
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(settings.body);
+  }
+
+  let response;
+  try {
+    response = await fetch(path, init);
+  } catch (error) {
+    throw new ApiError("Нет связи с сервером. Проверьте подключение и обновите страницу.", 0);
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const message = (data && data.detail) || "Сервер вернул ошибку " + response.status + ".";
+    throw new ApiError(message, response.status, data && data.errors);
+  }
+  return data;
+}
+
+/* ---------- Текущий пользователь ---------- */
+
+let currentUserRequest = null;
+
+/** Пользователь, вошедший на сайт, или null для гостя. Запрос выполняется один раз. */
+function getCurrentUser() {
+  if (!currentUserRequest) {
+    currentUserRequest = apiRequest("/api/me")
+      .then(function (data) { return data.user; })
+      .catch(function () { return null; });
+  }
+  return currentUserRequest;
+}
+
+/** Пункт «Войти» в шапке превращается в «Профиль», если пользователь вошёл. */
+async function updateAccountLink() {
+  const link = document.querySelector(".main-nav [data-account-link]");
+  if (!link) return;
+
+  const user = await getCurrentUser();
+  if (user) {
+    link.firstChild.textContent = "Профиль";
+    link.href = "account.html";
+    link.title = "Вы вошли как " + user.name;
+  }
+}
+
+/** Адрес для возврата после входа: только страница этого же сайта. */
+function getReturnPage(fallback) {
+  const next = new URLSearchParams(location.search).get("next");
+  return next && /^[a-z0-9-]+\.html$/.test(next) ? next : fallback;
+}
 
 /* ---------- Форматирование ---------- */
 
@@ -22,9 +105,22 @@ function pluralize(count, forms) {
   return forms[2];
 }
 
+/** Время из даты сервера (UTC) по часам пользователя: «14:31» */
+function formatTime(isoDate) {
+  return new Date(isoDate).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** «28 ноября 2026, 14:31» */
+function formatDateTime(isoDate) {
+  const date = new Date(isoDate);
+  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) +
+    ", " + formatTime(isoDate);
+}
+
 /* ---------- Корзина ----------
  * Корзина хранится в localStorage браузера в виде объекта { "id блюда": количество }.
- * Так она не теряется при переходе между страницами.
+ * Так она не теряется при переходе между страницами. Цены и названия блюд
+ * берутся с сервера, а при оформлении сервер ещё раз считает сумму сам.
  */
 
 function loadCart() {
@@ -110,11 +206,13 @@ function createDishBadges(dish) {
 }
 
 /**
- * Карточка блюда для каталога и блока «С этим часто заказывают».
- * options.compact — без описания и меток.
+ * Карточка блюда.
+ * options.variant: "catalog" (по умолчанию) — метки, описание, кнопка «В корзину»;
+ *                  "compact" — только название, цена и кнопка;
+ *                  "home" — описание, цена и вес, без кнопки (главная страница).
  */
 function createDishCard(dish, options) {
-  const compact = options && options.compact;
+  const variant = (options && options.variant) || "catalog";
 
   const card = createElement("article", "card");
   card.dataset.id = dish.id;
@@ -134,18 +232,22 @@ function createDishCard(dish, options) {
   title.append(link);
   body.append(title);
 
-  if (!compact) {
-    body.append(createDishBadges(dish));
-    body.append(createElement("p", "card__desc", dish.desc));
-  }
+  if (variant === "catalog") body.append(createDishBadges(dish));
+  if (variant !== "compact") body.append(createElement("p", "card__desc", dish.desc));
 
   const footer = createElement("p", "card__footer");
   const price = createElement("span", "price", formatRubles(dish.price));
   price.dataset.rub = dish.price;
-  const button = createElement("button", "btn btn--small", "В корзину");
-  button.type = "button";
-  button.dataset.addToCart = dish.id;
-  footer.append(price, " ", button);
+  footer.append(price, " ");
+
+  if (variant === "home") {
+    footer.append(createElement("span", "card__weight", dish.weight));
+  } else {
+    const button = createElement("button", "btn btn--small", "В корзину");
+    button.type = "button";
+    button.dataset.addToCart = dish.id;
+    footer.append(button);
+  }
   body.append(footer);
 
   card.append(image, body);
@@ -178,4 +280,45 @@ function showAddedFeedback(button) {
   }, 1500);
 }
 
+/**
+ * Строка состояния загрузки данных с сервера: «Загружаем…», ошибка с кнопкой «Повторить».
+ * onRetry — что сделать по кнопке; без неё кнопки нет.
+ */
+function showLoadState(element, state, text, onRetry) {
+  element.hidden = state === "ready";
+  element.className = "load-state is-" + state;
+  element.replaceChildren(createElement("span", "", text));
+  if (state === "error" && onRetry) {
+    const retry = createElement("button", "btn btn--small btn--outline", "Повторить");
+    retry.type = "button";
+    retry.addEventListener("click", onRetry);
+    element.append(" ", retry);
+  }
+}
+
+/* ---------- Статус заказа ---------- */
+
+const PAYMENT_NAMES = {
+  online: "картой онлайн",
+  card: "картой курьеру",
+  cash: "наличными"
+};
+
+/** Этапы заказа по данным сервера: принят → готовится → передан курьеру → доставлен. */
+function createStatusSteps(order) {
+  const list = createElement("ol", "status-steps");
+  order.steps.forEach(function (step, index) {
+    const item = createElement("li");
+    if (step.state === "done") item.className = "is-done";
+    if (step.state === "current") item.className = "is-current";
+
+    let time = "ожидается";
+    if (step.time) time = (step.state === "current" && index > 0 ? "с " : "") + formatTime(step.time);
+    item.append(createElement("strong", "", step.title), " ", createElement("span", "", time));
+    list.append(item);
+  });
+  return list;
+}
+
 updateCartCounter();
+updateAccountLink();

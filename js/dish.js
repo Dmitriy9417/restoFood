@@ -1,6 +1,7 @@
 /*
  * Страница блюда (dish.html?id=N):
- * заполняет страницу данными выбранного блюда и добавляет его в корзину.
+ * данные блюда приходят с сервера (GET /api/dishes/N),
+ * форма добавляет выбранное количество в корзину.
  */
 
 const DEFAULT_DISH_ID = 1;
@@ -11,16 +12,25 @@ function getDishIdFromUrl() {
   return id === null ? DEFAULT_DISH_ID : id;
 }
 
+function formatCookTime(minutes) {
+  return "около " + minutes + " " + pluralize(minutes, ["минуты", "минут", "минут"]);
+}
+
+function formatNumber(value) {
+  return String(value).replace(".", ",");
+}
+
 function renderDishSpecs(dish) {
   const specs = [
     ["Вес / объём", dish.weight],
     ["Размер", dish.size],
     ["Калорийность", dish.kcal + " ккал на 100 г"],
-    ["Белки / жиры / углеводы", dish.bju + " г"],
-    ["Время приготовления", dish.cookTime]
+    ["Белки / жиры / углеводы", [dish.proteins, dish.fats, dish.carbs].map(formatNumber).join(" / ") + " г"],
+    ["Время приготовления", formatCookTime(dish.cookMinutes)]
   ];
 
   const list = document.getElementById("dish-specs");
+  list.replaceChildren();
   specs.forEach(function (spec) {
     if (!spec[1]) return; // например, размер есть не у всех блюд
     list.append(createElement("dt", "", spec[0]), createElement("dd", "", spec[1]));
@@ -42,31 +52,41 @@ function renderDish(dish) {
   renderDishSpecs(dish);
 
   const ingredients = document.getElementById("dish-ingredients");
-  dish.ingredients.forEach(function (item) {
-    ingredients.append(createElement("li", "", item));
-  });
+  ingredients.replaceChildren(...dish.ingredients.map(function (item) {
+    return createElement("li", "", item);
+  }));
 
   const related = document.getElementById("dish-related");
-  dish.related.map(findDishById).forEach(function (relatedDish) {
-    related.append(createDishCard(relatedDish, { compact: true }));
-  });
+  related.replaceChildren(...dish.related.map(function (relatedDish) {
+    return createDishCard(relatedDish, { variant: "compact" });
+  }));
   enableAddToCartButtons(related);
+  document.getElementById("buy-form").hidden = false;
 }
 
-/** Если блюда с таким номером нет — понятное сообщение вместо пустой страницы. */
-function renderDishNotFound() {
-  document.title = "Блюдо не найдено — RestoFood";
-  document.getElementById("crumb-dish").textContent = "Блюдо не найдено";
-  document.getElementById("dish-related-section").remove();
+/**
+ * Вместо блюда — сообщение: блюда нет (404) или сервер недоступен.
+ * Во втором случае есть кнопка «Повторить».
+ */
+function renderDishMessage(title, text, onRetry) {
+  document.title = title + " — RestoFood";
+  document.getElementById("crumb-dish").textContent = title;
+  document.getElementById("dish-related-section").hidden = true;
 
   const message = createElement("section", "empty-state");
-  const link = createElement("a", "btn", "Открыть меню");
-  link.href = "catalog.html";
-  message.append(
-    createElement("h1", "", "Такого блюда нет в меню"),
-    createElement("p", "", "Возможно, ссылка устарела или в ней опечатка. Загляните в меню — там все наши блюда."),
-    link
-  );
+  message.id = "dish";
+  message.append(createElement("h1", "", title), createElement("p", "", text));
+
+  if (onRetry) {
+    const retry = createElement("button", "btn", "Повторить");
+    retry.type = "button";
+    retry.addEventListener("click", function () { location.reload(); });
+    message.append(retry);
+  } else {
+    const link = createElement("a", "btn", "Открыть меню");
+    link.href = "catalog.html";
+    message.append(link);
+  }
   document.getElementById("dish").replaceWith(message);
 }
 
@@ -112,11 +132,25 @@ function enableBuyForm(dish) {
 
 /* ---------- Запуск ---------- */
 
-const currentDish = findDishById(getDishIdFromUrl());
+async function loadDish() {
+  const id = getDishIdFromUrl();
+  if (!/^\d+$/.test(id)) {
+    renderDishMessage("Такого блюда нет в меню", "В ссылке ошибка: номер блюда должен быть числом.");
+    return;
+  }
 
-if (currentDish) {
-  renderDish(currentDish);
-  enableBuyForm(currentDish);
-} else {
-  renderDishNotFound();
+  try {
+    const dish = await apiRequest("/api/dishes/" + id);
+    renderDish(dish);
+    enableBuyForm(dish);
+  } catch (error) {
+    if (error.status === 404) {
+      renderDishMessage("Такого блюда нет в меню",
+        "Возможно, ссылка устарела или в ней опечатка. Загляните в меню — там все наши блюда.");
+    } else {
+      renderDishMessage("Не удалось загрузить блюдо", error.message, true);
+    }
+  }
 }
+
+loadDish();

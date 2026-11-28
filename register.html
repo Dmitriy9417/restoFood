@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Регистрация на сайте RestoFood.">
+  <title>Регистрация — RestoFood</title>
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="logo" href="index.html">
+        <img src="images/logo.svg" alt="Логотип RestoFood: вилка и ложка на оранжевом фоне" width="44" height="44">
+        RestoFood
+      </a>
+      <nav class="main-nav">
+        <ul>
+          <li><a href="index.html">Главная</a></li>
+          <li><a href="catalog.html">Меню</a></li>
+          <li><a href="cart.html">Корзина</a></li>
+          <li><a href="contacts.html">Контакты</a></li>
+          <li><a href="about.html">О проекте</a></li>
+          <li><a class="active" href="login.html" data-account-link>Войти</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="auth">
+      <h1>Регистрация</h1>
+      <p class="section__lead">Аккаунт нужен, чтобы оформлять заказы и следить за их статусом.</p>
+
+      <form class="auth__form" id="register-form" action="/api/register" method="post" novalidate>
+        <div class="form-field">
+          <label for="register-name">Имя</label>
+          <input type="text" id="register-name" name="name" autocomplete="name" maxlength="50" placeholder="Иван">
+        </div>
+        <div class="form-field">
+          <label for="register-email">Почта</label>
+          <input type="email" id="register-email" name="email" autocomplete="email" maxlength="100" placeholder="ivan@mail.ru">
+        </div>
+        <div class="form-field">
+          <label for="register-phone">Телефон <span class="field-hint">(необязательно — подставим при оформлении заказа)</span></label>
+          <input type="tel" id="register-phone" name="phone" autocomplete="tel" maxlength="20" placeholder="+7 (912) 345-67-89">
+        </div>
+        <div class="form-field">
+          <label for="register-password">Пароль</label>
+          <input type="password" id="register-password" name="password" autocomplete="new-password" maxlength="72" aria-describedby="password-hint">
+          <p class="field-hint" id="password-hint">Не короче 8 символов, буквы и цифры.</p>
+        </div>
+        <div class="form-field">
+          <label for="register-password2">Повторите пароль</label>
+          <input type="password" id="register-password2" name="password2" autocomplete="new-password" maxlength="72">
+        </div>
+        <p class="form-error" id="register-error" role="alert" hidden></p>
+        <button class="btn" id="register-submit" type="submit">Зарегистрироваться</button>
+      </form>
+
+      <p class="auth__switch">Уже есть аккаунт? <a id="login-link" href="login.html">Войдите</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div>
+        <p><strong>RestoFood</strong></p>
+        <p>Готовим с душой — доставляем с заботой.</p>
+      </div>
+      <div>
+        <p>г. Санкт-Петербург, ул. 1-я Красноармейская, д. 1</p>
+        <p><a href="tel:+78121234567">+7 (812) 123-45-67</a></p>
+        <p>Ежедневно с 10:00, доставка с 11:00</p>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="catalog.html">Меню</a></li>
+          <li><a href="cart.html">Корзина</a></li>
+          <li><a href="contacts.html">Контакты</a></li>
+          <li><a href="about.html">О проекте</a></li>
+        </ul>
+      </nav>
+      <p class="site-footer__copy">© 2026 RestoFood. Учебный проект.</p>
+    </div>
+  </footer>
+
+  <script src="js/common.js" defer></script>
+  <script src="js/validation.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</body>
+</html>
