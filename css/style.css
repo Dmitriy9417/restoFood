@@ -572,7 +572,7 @@ input[type="radio"] {
 
 .cart-item {
   display: grid;
-  grid-template-columns: 96px 1fr auto auto;
+  grid-template-columns: 96px 1fr auto auto auto;
   align-items: center;
   gap: 16px;
   padding: 12px;
@@ -732,6 +732,236 @@ input[type="radio"] {
   margin: 0;
 }
 
+/* ===== ПР 2: состояния, созданные из JavaScript ===== */
+
+/* Атрибут hidden должен скрывать элемент даже при display: grid/flex */
+[hidden] {
+  display: none !important;
+}
+
+/* Счётчик блюд у пункта «Корзина» в шапке */
+.nav-count {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.main-nav a.active .nav-count {
+  background: #fff;
+  color: var(--color-primary-dark);
+}
+
+/* Ошибки и подсказки в формах */
+.field-error {
+  margin: 2px 0 0;
+  color: #b91c1c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.has-error input,
+.has-error select,
+.has-error textarea {
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 1px #b91c1c;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.form-success {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 600;
+}
+
+.form-success a {
+  color: #166534;
+}
+
+.form-success--block {
+  padding: 20px;
+}
+
+.form-success--block h3 {
+  color: #14532d;
+}
+
+.btn.is-added {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+/* Пустой список, блюдо не найдено */
+.empty-state {
+  padding: 32px 20px;
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed #b6a99b;
+  border-radius: var(--radius);
+}
+
+.empty-state p {
+  color: var(--color-muted);
+}
+
+/* Каталог: панель с сортировкой и валютой */
+.catalog__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+/* Курсы валют: загрузка и ошибка */
+.rates-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.rates-status__text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+.rates-status__text.is-loading::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 8px;
+  vertical-align: -0.1em;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.rates-status__text.is-error {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rates-status__text.is-loading::before {
+    animation-duration: 3s;
+  }
+}
+
+.price__foreign {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+/* Страница блюда: поле количества в форме покупки */
+.dish__buy .form-field {
+  margin: 0;
+}
+
+/* Корзина */
+.cart-item__remove {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cart-item__remove:hover {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.cart-item .form-field {
+  margin: 0;
+  flex-wrap: wrap;
+  max-width: 180px;
+}
+
+.cart__clear {
+  margin-top: 12px;
+}
+
+.checkout {
+  margin-top: 32px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.checkout__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.summary__hint {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: var(--color-primary-dark);
+}
+
+.summary__hint:empty {
+  display: none;
+}
+
+.summary__foreign {
+  margin-bottom: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.summary__foreign-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  font-weight: 600;
+}
+
+.summary__foreign .btn {
+  width: auto;
+  margin-top: 8px;
+}
+
+.order-status .btn {
+  margin-top: 12px;
+}
+
 /* ===== Адаптивность ===== */
 @media (max-width: 900px) {
   .catalog,
@@ -770,13 +1000,22 @@ input[type="radio"] {
   }
 
   .cart-item {
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: 72px 1fr auto;
   }
 
   .cart-item .qty,
   .cart-item .cart-item__sum {
-    grid-column: 2;
+    grid-column: 2 / -1;
     text-align: left;
+  }
+
+  .cart-item .cart-item__remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .checkout__row {
+    grid-template-columns: 1fr;
   }
 
   .status-steps {

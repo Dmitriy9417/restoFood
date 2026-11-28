@@ -30,85 +30,95 @@
   <main>
     <h1>Корзина</h1>
 
-    <div class="cart">
+    <div class="empty-state" id="cart-empty" hidden>
+      <p>В корзине пока пусто. Выберите блюда в меню — они появятся здесь.</p>
+      <a class="btn" href="catalog.html">Перейти в меню</a>
+    </div>
+
+    <div class="cart" id="cart">
       <section>
         <h2 id="order-items-title">Состав заказа</h2>
-        <ul class="cart-list">
-          <li class="cart-item">
-            <img src="images/dishes/margherita.svg" alt="Пицца «Маргарита»" width="96" height="72">
-            <div>
-              <h3><a href="dish.html?id=1">Пицца «Маргарита»</a></h3>
-              <p>590 ₽ × 1 шт., 450 г</p>
-            </div>
-            <div class="qty">
-              <label for="qty-1">Кол-во</label>
-              <input type="number" id="qty-1" name="qty-1" value="1" min="0" max="20">
-            </div>
-            <p class="cart-item__sum price">590 ₽</p>
-          </li>
-          <li class="cart-item">
-            <img src="images/dishes/ramen.svg" alt="Рамен с курицей" width="96" height="72">
-            <div>
-              <h3><a href="dish.html?id=5">Рамен с курицей</a></h3>
-              <p>480 ₽ × 2 шт., 500 г</p>
-            </div>
-            <div class="qty">
-              <label for="qty-5">Кол-во</label>
-              <input type="number" id="qty-5" name="qty-5" value="2" min="0" max="20">
-            </div>
-            <p class="cart-item__sum price">960 ₽</p>
-          </li>
-          <li class="cart-item">
-            <img src="images/dishes/lemonade.svg" alt="Лимонад «Цитрус»" width="96" height="72">
-            <div>
-              <h3><a href="dish.html?id=13">Лимонад «Цитрус»</a></h3>
-              <p>220 ₽ × 2 шт., 0,4 л</p>
-            </div>
-            <div class="qty">
-              <label for="qty-13">Кол-во</label>
-              <input type="number" id="qty-13" name="qty-13" value="2" min="0" max="20">
-            </div>
-            <p class="cart-item__sum price">440 ₽</p>
-          </li>
-          <li class="cart-item">
-            <img src="images/dishes/cheesecake.svg" alt="Чизкейк «Нью-Йорк»" width="96" height="72">
-            <div>
-              <h3><a href="dish.html?id=11">Чизкейк «Нью-Йорк»</a></h3>
-              <p>320 ₽ × 1 шт., 150 г</p>
-            </div>
-            <div class="qty">
-              <label for="qty-11">Кол-во</label>
-              <input type="number" id="qty-11" name="qty-11" value="1" min="0" max="20">
-            </div>
-            <p class="cart-item__sum price">320 ₽</p>
-          </li>
+        <ul class="cart-list" id="cart-list" aria-labelledby="order-items-title">
+          <noscript><li>Для работы корзины включите JavaScript в браузере.</li></noscript>
         </ul>
+        <button class="btn btn--outline btn--small cart__clear" id="cart-clear" type="button">Очистить корзину</button>
+
+        <section class="checkout" aria-labelledby="checkout-title">
+          <h2 id="checkout-title">Оформление заказа</h2>
+          <form id="checkout-form" action="#" method="post" novalidate>
+            <div class="checkout__row">
+              <div class="form-field">
+                <label for="customer-name">Имя</label>
+                <input type="text" id="customer-name" name="name" autocomplete="name" maxlength="50">
+              </div>
+              <div class="form-field">
+                <label for="customer-phone">Телефон</label>
+                <input type="tel" id="customer-phone" name="phone" autocomplete="tel" placeholder="+7 (912) 345-67-89" maxlength="20">
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="address">Адрес доставки</label>
+              <input type="text" id="address" name="address" autocomplete="street-address" placeholder="Улица, дом, квартира" maxlength="120">
+            </div>
+            <div class="form-field">
+              <label for="delivery-time">Когда привезти</label>
+              <select id="delivery-time" name="time">
+                <option value="asap">Как можно скорее</option>
+                <option value="later">Ко времени</option>
+              </select>
+            </div>
+            <div class="form-field" id="exact-time-field" hidden>
+              <label for="exact-time">Время доставки (с 11:00 до 22:30)</label>
+              <input type="time" id="exact-time" name="exact_time" min="11:00" max="22:30" step="900">
+            </div>
+            <fieldset class="form-field">
+              <legend>Способ оплаты</legend>
+              <label class="form-check"><input type="radio" name="payment" value="online"> Картой онлайн</label>
+              <label class="form-check"><input type="radio" name="payment" value="card"> Картой курьеру</label>
+              <label class="form-check"><input type="radio" name="payment" value="cash"> Наличными</label>
+            </fieldset>
+            <div class="form-field">
+              <label for="comment">Комментарий к заказу <span class="field-hint">(необязательно)</span></label>
+              <textarea id="comment" name="comment" rows="3" maxlength="300" placeholder="Код домофона, прожарка стейка, без лука…"></textarea>
+              <p class="field-hint" id="comment-counter" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
       </section>
 
-      <aside class="summary">
-        <h2>Итого</h2>
+      <aside class="summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Итого</h2>
         <dl>
-          <dt>Блюда (6 шт.)</dt>
-          <dd>2310 ₽</dd>
+          <dt id="summary-items-label">Блюда</dt>
+          <dd id="summary-items">0 ₽</dd>
           <dt>Доставка</dt>
-          <dd>Бесплатно</dd>
+          <dd id="summary-delivery">—</dd>
           <dt class="summary__total">К оплате</dt>
-          <dd class="summary__total">2310 ₽</dd>
+          <dd class="summary__total" id="summary-total">0 ₽</dd>
         </dl>
+        <p class="summary__hint" id="summary-hint"></p>
 
-        <button class="btn" type="button">Оформить заказ</button>
+        <div class="summary__foreign">
+          <p class="rates-status__text" id="rates-status" role="status">Загружаем курсы валют ЦБ РФ…</p>
+          <ul class="summary__foreign-list" id="summary-foreign"></ul>
+          <button class="btn btn--small btn--outline" id="rates-retry" type="button" hidden>Повторить</button>
+        </div>
+
+        <button class="btn" type="submit" form="checkout-form">Оформить заказ</button>
       </aside>
     </div>
 
-    <section class="section order-status">
-      <h2>Статус заказа № 1024</h2>
-      <p class="section__lead">Оформлен сегодня в 18:42 · ожидаемое время доставки — 19:30</p>
-      <ol class="status-steps">
-        <li class="is-done"><strong>Принят</strong> 18:42</li>
-        <li class="is-current"><strong>Готовится</strong> с 18:45</li>
-        <li><strong>Передан курьеру</strong> ожидается</li>
-        <li><strong>Доставлен</strong> ожидается</li>
+    <section class="section order-status" id="order-status" hidden aria-live="polite">
+      <h2 id="order-status-title">Статус заказа</h2>
+      <p class="section__lead" id="order-status-lead"></p>
+      <ol class="status-steps" id="status-steps">
+        <li><strong>Принят</strong> <span>ожидается</span></li>
+        <li><strong>Готовится</strong> <span>ожидается</span></li>
+        <li><strong>Передан курьеру</strong> <span>ожидается</span></li>
+        <li><strong>Доставлен</strong> <span>ожидается</span></li>
       </ol>
+      <p class="field-hint">Это демонстрация: пока сервера нет, этапы сменяются автоматически раз в несколько секунд. Настоящий статус появится в ПР 3.</p>
+      <a class="btn btn--outline" href="catalog.html">Заказать ещё</a>
     </section>
   </main>
 
@@ -134,5 +144,11 @@
       <p class="site-footer__copy">© 2026 RestoFood. Учебный проект.</p>
     </div>
   </footer>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/validation.js" defer></script>
+  <script src="js/currency.js" defer></script>
+  <script src="js/cart.js" defer></script>
 </body>
 </html>

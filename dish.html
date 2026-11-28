@@ -28,83 +28,45 @@
   </header>
 
   <main>
-    <nav class="breadcrumbs">
+    <nav class="breadcrumbs" aria-label="Хлебные крошки">
       <ol>
         <li><a href="index.html">Главная</a></li>
         <li><a href="catalog.html">Меню</a></li>
-        <li>Пицца «Маргарита»</li>
+        <li id="crumb-dish">Блюдо</li>
       </ol>
     </nav>
 
-    <article class="dish">
+    <article class="dish" id="dish">
       <figure class="dish__image">
-        <img src="images/dishes/margherita.svg" alt="Пицца «Маргарита» с томатным соусом и моцареллой на белой тарелке" width="400" height="300">
+        <img id="dish-image" src="images/dishes/margherita.svg" alt="" width="400" height="300">
       </figure>
 
       <div>
-        <p class="card__tags"><span class="badge">Пицца</span> <span class="badge badge--veg">Вегетарианское</span></p>
-        <h1>Пицца «Маргарита»</h1>
-        <p class="dish__lead">Классика неаполитанской кухни: тонкое тесто на закваске, томатный соус из спелых помидоров, сливочная моцарелла и свежий базилик. Выпекаем в дровяной печи при 400 °C за 90 секунд.</p>
+        <div id="dish-tags"></div>
+        <h1 id="dish-name">Загружаем блюдо…</h1>
+        <p class="dish__lead" id="dish-lead"></p>
 
-        <form class="dish__buy" action="#" method="post">
-          <span class="price">590 ₽</span>
-          <div class="qty">
+        <form class="dish__buy" id="buy-form" action="#" method="post" novalidate>
+          <span class="price" id="dish-price"></span>
+          <div class="form-field qty">
             <label for="qty">Количество</label>
-            <input type="number" id="qty" name="qty" value="1" min="1" max="20">
+            <input type="number" id="qty" name="qty" value="1" min="1" max="20" inputmode="numeric">
           </div>
           <button class="btn" type="submit">Добавить в корзину</button>
+          <p class="form-success" id="buy-success" role="status" hidden></p>
         </form>
 
         <h2>Характеристики</h2>
-        <dl class="specs">
-          <dt>Вес</dt>
-          <dd>450 г</dd>
-          <dt>Диаметр</dt>
-          <dd>30 см</dd>
-          <dt>Калорийность</dt>
-          <dd>240 ккал на 100 г</dd>
-          <dt>Белки / жиры / углеводы</dt>
-          <dd>10 / 9 / 29 г</dd>
-          <dt>Время приготовления</dt>
-          <dd>около 15 минут</dd>
-        </dl>
+        <dl class="specs" id="dish-specs"></dl>
 
         <h2>Состав</h2>
-        <ul class="ingredients">
-          <li>Тесто на закваске</li>
-          <li>Томатный соус</li>
-          <li>Моцарелла</li>
-          <li>Базилик</li>
-          <li>Оливковое масло</li>
-        </ul>
+        <ul class="ingredients" id="dish-ingredients"></ul>
       </div>
     </article>
 
-    <section class="section">
+    <section class="section" id="dish-related-section">
       <h2>С этим часто заказывают</h2>
-      <div class="card-grid">
-        <article class="card">
-          <img src="images/dishes/caesar.svg" alt="Салат «Цезарь» с курицей в миске" width="400" height="300">
-          <div class="card__body">
-            <h3 class="card__title"><a href="dish.html?id=6">Салат «Цезарь»</a></h3>
-            <p class="card__footer"><span class="price">390 ₽</span> <button class="btn btn--small" type="button">В корзину</button></p>
-          </div>
-        </article>
-        <article class="card">
-          <img src="images/dishes/lemonade.svg" alt="Бокал цитрусового лимонада" width="400" height="300">
-          <div class="card__body">
-            <h3 class="card__title"><a href="dish.html?id=13">Лимонад «Цитрус»</a></h3>
-            <p class="card__footer"><span class="price">220 ₽</span> <button class="btn btn--small" type="button">В корзину</button></p>
-          </div>
-        </article>
-        <article class="card">
-          <img src="images/dishes/cheesecake.svg" alt="Кусок чизкейка на белой тарелке" width="400" height="300">
-          <div class="card__body">
-            <h3 class="card__title"><a href="dish.html?id=11">Чизкейк «Нью-Йорк»</a></h3>
-            <p class="card__footer"><span class="price">320 ₽</span> <button class="btn btn--small" type="button">В корзину</button></p>
-          </div>
-        </article>
-      </div>
+      <div class="card-grid" id="dish-related"></div>
     </section>
   </main>
 
@@ -130,5 +92,10 @@
       <p class="site-footer__copy">© 2026 RestoFood. Учебный проект.</p>
     </div>
   </footer>
+
+  <script src="js/data.js" defer></script>
+  <script src="js/common.js" defer></script>
+  <script src="js/validation.js" defer></script>
+  <script src="js/dish.js" defer></script>
 </body>
 </html>
