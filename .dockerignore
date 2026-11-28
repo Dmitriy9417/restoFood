@@ -1,0 +1,15 @@
+# В образ не попадают служебные файлы, локальная база и секреты
+.git
+.idea
+.venv
+venv
+.env
+word
+docs
+tests
+deploy
+server/data
+**/__pycache__
+**/*.pyc
+*.db
+.pytest_cache

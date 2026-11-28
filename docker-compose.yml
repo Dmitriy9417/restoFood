@@ -1,0 +1,19 @@
+# Запуск одной командой:  docker compose up -d --build   → http://localhost:8000
+# Настройки — в файле .env рядом (образец: .env.example); без него сайт тоже запустится.
+services:
+  web:
+    build: .
+    image: restofood
+    container_name: restofood
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      # Порт открыт только на этой машине; из интернета сайт доступен через nginx с HTTPS
+      - "127.0.0.1:${RESTOFOOD_PORT:-8000}:8000"
+    volumes:
+      - restofood-data:/data
+
+volumes:
+  restofood-data:

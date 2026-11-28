@@ -13,6 +13,7 @@ from datetime import timedelta
 import bcrypt
 from fastapi import Depends, HTTPException, Request, Response, status
 
+from . import config
 from .database import from_iso, get_db, to_iso, utc_now
 
 SESSION_COOKIE = "restofood_session"
@@ -56,6 +57,7 @@ def start_session(conn: sqlite3.Connection, response: Response, user_id: int) ->
         max_age=int(SESSION_LIFETIME.total_seconds()),
         httponly=True,    # cookie недоступна из JavaScript
         samesite="lax",   # не отправляется при запросах с чужих сайтов
+        secure=config.cookie_secure(),   # на сайте с HTTPS — только по защищённому соединению
         path="/",
     )
 
@@ -65,7 +67,8 @@ def end_session(conn: sqlite3.Connection, request: Request, response: Response) 
     if token:
         with conn:
             conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash_token(token),))
-    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax",
+                           secure=config.cookie_secure())
 
 
 def get_current_user(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> sqlite3.Row | None:

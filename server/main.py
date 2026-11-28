@@ -4,6 +4,7 @@
     uvicorn server.main:app --reload
 После запуска сайт открывается по адресу http://localhost:8000,
 документация API — http://localhost:8000/api/docs.
+Настройки берутся из переменных окружения — см. config.py и .env.example.
 """
 
 from contextlib import asynccontextmanager
@@ -26,14 +27,15 @@ PAGES = {path.name for path in SITE_DIR.glob("*.html")}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()   # при первом запуске создаёт базу и наполняет меню
+    init_db()               # при первом запуске создаёт базу и наполняет меню
+    accounts.ensure_demo_account()   # тестовая учётная запись, если задана в окружении
     yield
 
 
 app = FastAPI(
     title="RestoFood API",
     description="Сервер сайта заказа еды из ресторана RestoFood (учебный проект).",
-    version="3.0",
+    version="4.0",
     lifespan=lifespan,
     docs_url="/api/docs",
     redoc_url=None,
@@ -81,12 +83,13 @@ async def add_headers(request: Request, call_next):
 
 # ---------- Страницы сайта ----------
 
-@app.get("/", include_in_schema=False)
+# HEAD — для проверки доступности сайта (мониторинг, curl -I)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def index_page():
     return FileResponse(SITE_DIR / "index.html")
 
 
-@app.get("/{page_name}", include_in_schema=False)
+@app.api_route("/{page_name}", methods=["GET", "HEAD"], include_in_schema=False)
 def site_page(page_name: str):
     if page_name not in PAGES:
         raise StarletteHTTPException(404)

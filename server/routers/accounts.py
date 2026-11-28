@@ -4,7 +4,8 @@ import sqlite3
 
 from fastapi import APIRouter, Depends, Request, Response, status
 
-from ..database import get_db, to_iso, utc_now
+from .. import config
+from ..database import connect, get_db, to_iso, utc_now
 from ..errors import ApiError
 from ..schemas import LoginIn, RegisterIn
 from ..security import end_session, get_current_user, hash_password, start_session, verify_password
@@ -73,3 +74,28 @@ def logout(request: Request, response: Response, conn: sqlite3.Connection = Depe
 def me(user: sqlite3.Row | None = Depends(get_current_user)):
     """Для гостя возвращает {"user": null}: страница по этому решает, что показать в шапке."""
     return {"user": public_user(user) if user else None}
+
+
+def ensure_demo_account() -> None:
+    """Создаёт тестовую учётную запись из переменных окружения RESTOFOOD_DEMO_*.
+
+    Почта и пароль в коде и в базе из репозитория не хранятся: на сервере их
+    задают в файле .env. Пароль проверяется теми же правилами, что и при
+    регистрации, и хранится только в виде хеша. Если запись уже есть, пароль
+    обновляется — так его можно сменить, просто поменяв .env.
+    """
+    demo = config.demo_account()
+    if demo is None:
+        return
+    data = RegisterIn(name=demo["name"], email=demo["email"], phone="", password=demo["password"])
+
+    conn = connect()
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO users (name, email, phone, password_hash, created_at) VALUES (?, ?, NULL, ?, ?) "
+                "ON CONFLICT (email) DO UPDATE SET name = excluded.name, password_hash = excluded.password_hash",
+                (data.name, data.email, hash_password(data.password), to_iso(utc_now())),
+            )
+    finally:
+        conn.close()

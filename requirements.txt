@@ -1,3 +1,19 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-bcrypt>=4.2
+# Зависимости сервера с точными версиями: на любой машине ставится то же самое.
+# Прямые зависимости
+fastapi==0.165.0
+uvicorn==0.54.0
+bcrypt==5.0.0
+# Их зависимости
+starlette==1.10.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+annotated-types==0.8.0
+annotated-doc==0.0.7
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+opentelemetry-api==1.45.2
+anyio==4.16.0
+idna==3.20
+click==8.5.1
+colorama==0.4.6; sys_platform == "win32"
+h11==0.16.0

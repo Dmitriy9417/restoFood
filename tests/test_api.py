@@ -211,8 +211,42 @@ def test_feedback(client):
 def test_pages_served_and_server_files_hidden(client):
     assert client.get("/").status_code == 200
     assert client.get("/catalog.html").status_code == 200
+    assert client.head("/").status_code == 200 and client.head("/cart.html").status_code == 200
     assert client.get("/js/common.js").status_code == 200
     for path in ("/server/main.py", "/server/data/restofood.db", "/requirements.txt",
                  "/README.md", "/js/../server/main.py", "/nope.html"):
         assert client.get(path).status_code == 404, path
     assert client.get("/api/unknown").json()["detail"] == "Такого адреса в API нет."
+
+
+# ---------- Настройки из окружения (ПР 4) ----------
+
+def test_demo_account_from_environment(db_path, monkeypatch):
+    monkeypatch.setenv("RESTOFOOD_DEMO_EMAIL", "Demo@RestoFood.ru")
+    monkeypatch.setenv("RESTOFOOD_DEMO_PASSWORD", "check2026")
+    from server.main import app
+    with TestClient(app) as client:
+        response = client.post("/api/login", json={"email": "demo@restofood.ru", "password": "check2026"})
+        assert response.status_code == 200 and response.json()["user"]["name"] == "Проверяющий"
+
+    # Повторный запуск с новым паролем: запись не дублируется, пароль меняется
+    monkeypatch.setenv("RESTOFOOD_DEMO_PASSWORD", "newpass2026")
+    with TestClient(app) as client:
+        assert client.post("/api/login", json={"email": "demo@restofood.ru", "password": "check2026"}).status_code == 401
+        assert client.post("/api/login", json={"email": "demo@restofood.ru", "password": "newpass2026"}).status_code == 200
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+
+
+def test_no_demo_account_by_default(client, db_path):
+    with sqlite3.connect(db_path) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+
+
+def test_secure_cookie_flag(client, monkeypatch):
+    register(client)
+    assert "secure" not in client.post("/api/logout").headers["set-cookie"].lower()
+
+    monkeypatch.setenv("RESTOFOOD_COOKIE_SECURE", "1")
+    response = client.post("/api/login", json={"email": "ivan@mail.ru", "password": PASSWORD})
+    assert "secure" in response.headers["set-cookie"].lower()

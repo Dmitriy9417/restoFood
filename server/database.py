@@ -5,25 +5,23 @@
 с текстом запроса. Так пользовательский ввод не может изменить сам запрос.
 """
 
-import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import config
+from .config import SERVER_DIR
 from .seed import seed_database
 
-SERVER_DIR = Path(__file__).resolve().parent
 SCHEMA_PATH = SERVER_DIR / "schema.sql"
-
-# Файл базы можно переопределить переменной окружения (так делают тесты).
-DEFAULT_DB_PATH = SERVER_DIR / "data" / "restofood.db"
 
 # Номера заказов начинаются с 1001, чтобы они выглядели как настоящие.
 FIRST_ORDER_NUMBER = 1001
 
 
 def get_db_path() -> Path:
-    return Path(os.environ.get("RESTOFOOD_DB", DEFAULT_DB_PATH))
+    # Файл базы задаётся переменной окружения RESTOFOOD_DB (см. config.py)
+    return config.db_path()
 
 
 def connect() -> sqlite3.Connection:
