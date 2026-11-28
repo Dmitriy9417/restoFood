@@ -59,7 +59,7 @@ function createCartItem(line) {
   const info = createElement("div");
   const title = createElement("h3");
   const link = createElement("a", "", dish.name);
-  link.href = "dish.html?id=" + dish.id;
+  link.href = "/dish?id=" + dish.id;
   title.append(link);
   info.append(title, createElement("p", "cart-item__unit", formatRubles(dish.price) + " × " + line.quantity + " шт., " + dish.weight));
 

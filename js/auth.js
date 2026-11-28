@@ -8,15 +8,15 @@
 
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
-const returnPage = getReturnPage("account.html");
+const returnPage = getReturnPage("account");
 
 function goToReturnPage() {
-  location.href = returnPage;
+  location.href = "/" + returnPage;
 }
 
 /** Ссылка «Зарегистрируйтесь / Войдите» сохраняет страницу, куда вернуться. */
 function keepReturnPage(link) {
-  if (link && returnPage !== "account.html") link.href += "?next=" + encodeURIComponent(returnPage);
+  if (link && returnPage !== "account") link.href += "?next=" + encodeURIComponent(returnPage);
 }
 
 /* ---------- Вход ---------- */

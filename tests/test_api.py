@@ -210,12 +210,21 @@ def test_feedback(client):
 
 def test_pages_served_and_server_files_hidden(client):
     assert client.get("/").status_code == 200
-    assert client.get("/catalog.html").status_code == 200
-    assert client.head("/").status_code == 200 and client.head("/cart.html").status_code == 200
+    catalog = client.get("/catalog")
+    assert catalog.status_code == 200 and "<h1>" in catalog.text
+    assert client.head("/").status_code == 200 and client.head("/cart").status_code == 200
     assert client.get("/js/common.js").status_code == 200
     for path in ("/server/main.py", "/server/data/restofood.db", "/requirements.txt",
-                 "/README.md", "/js/../server/main.py", "/nope.html"):
+                 "/README.md", "/js/../server/main.py", "/nope.html", "/nope", "/index", "/404"):
         assert client.get(path).status_code == 404, path
+
+
+def test_old_html_addresses_redirect(client):
+    for old, new in (("/catalog.html", "/catalog"), ("/index.html", "/"),
+                     ("/dish.html?id=5", "/dish?id=5"), ("/login.html?next=cart", "/login?next=cart")):
+        response = client.get(old, follow_redirects=False)
+        assert response.status_code == 301 and response.headers["location"] == new, old
+    assert client.get("/404.html", follow_redirects=False).status_code == 404
     assert client.get("/api/unknown").json()["detail"] == "Такого адреса в API нет."
 
 

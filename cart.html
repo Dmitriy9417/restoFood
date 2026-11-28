@@ -5,24 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Корзина RestoFood: состав заказа, итоговая сумма и статус приготовления.">
   <title>Корзина — RestoFood</title>
-  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="/images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="site-header__inner">
-      <a class="logo" href="index.html">
-        <img src="images/logo.svg" alt="Логотип RestoFood: вилка и ложка на оранжевом фоне" width="44" height="44">
+      <a class="logo" href="/">
+        <img src="/images/logo.svg" alt="Логотип RestoFood: вилка и ложка на оранжевом фоне" width="44" height="44">
         RestoFood
       </a>
       <nav class="main-nav">
         <ul>
-          <li><a href="index.html">Главная</a></li>
-          <li><a href="catalog.html">Меню</a></li>
-          <li><a class="active" href="cart.html">Корзина</a></li>
-          <li><a href="contacts.html">Контакты</a></li>
-          <li><a href="about.html">О проекте</a></li>
-          <li><a href="login.html" data-account-link>Войти</a></li>
+          <li><a href="/">Главная</a></li>
+          <li><a href="/catalog">Меню</a></li>
+          <li><a class="active" href="/cart">Корзина</a></li>
+          <li><a href="/contacts">Контакты</a></li>
+          <li><a href="/about">О проекте</a></li>
+          <li><a href="/login" data-account-link>Войти</a></li>
         </ul>
       </nav>
     </div>
@@ -35,7 +35,7 @@
 
     <div class="empty-state" id="cart-empty" hidden>
       <p>В корзине пока пусто. Выберите блюда в меню — они появятся здесь.</p>
-      <a class="btn" href="catalog.html">Перейти в меню</a>
+      <a class="btn" href="/catalog">Перейти в меню</a>
     </div>
 
     <div class="cart" id="cart" hidden>
@@ -51,8 +51,8 @@
           <div class="empty-state checkout__guest" id="checkout-guest" hidden>
             <p>Чтобы оформить заказ, войдите в аккаунт — так вы сможете следить за его статусом в личном кабинете. Корзина сохранится.</p>
             <p>
-              <a class="btn" href="login.html?next=cart.html">Войти</a>
-              <a class="btn btn--outline" href="register.html?next=cart.html">Зарегистрироваться</a>
+              <a class="btn" href="/login?next=cart">Войти</a>
+              <a class="btn btn--outline" href="/register?next=cart">Зарегистрироваться</a>
             </p>
           </div>
           <form id="checkout-form" action="/api/orders" method="post" novalidate hidden>
@@ -123,8 +123,8 @@
       <h2 id="order-status-title">Статус заказа</h2>
       <p class="section__lead" id="order-status-lead"></p>
       <div id="status-steps"></div>
-      <p class="field-hint">Статус обновляется автоматически. Все ваши заказы — в <a href="account.html">личном кабинете</a>.</p>
-      <a class="btn btn--outline" href="catalog.html">Заказать ещё</a>
+      <p class="field-hint">Статус обновляется автоматически. Все ваши заказы — в <a href="/account">личном кабинете</a>.</p>
+      <a class="btn btn--outline" href="/catalog">Заказать ещё</a>
     </section>
   </main>
 
@@ -141,19 +141,19 @@
       </div>
       <nav>
         <ul>
-          <li><a href="catalog.html">Меню</a></li>
-          <li><a href="cart.html">Корзина</a></li>
-          <li><a href="contacts.html">Контакты</a></li>
-          <li><a href="about.html">О проекте</a></li>
+          <li><a href="/catalog">Меню</a></li>
+          <li><a href="/cart">Корзина</a></li>
+          <li><a href="/contacts">Контакты</a></li>
+          <li><a href="/about">О проекте</a></li>
         </ul>
       </nav>
       <p class="site-footer__copy">© 2026 RestoFood. Учебный проект.</p>
     </div>
   </footer>
 
-  <script src="js/common.js" defer></script>
-  <script src="js/validation.js" defer></script>
-  <script src="js/currency.js" defer></script>
-  <script src="js/cart.js" defer></script>
+  <script src="/js/common.js" defer></script>
+  <script src="/js/validation.js" defer></script>
+  <script src="/js/currency.js" defer></script>
+  <script src="/js/cart.js" defer></script>
 </body>
 </html>

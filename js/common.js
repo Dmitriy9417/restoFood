@@ -78,15 +78,19 @@ async function updateAccountLink() {
   const user = await getCurrentUser();
   if (user) {
     link.firstChild.textContent = "Профиль";
-    link.href = "account.html";
+    link.href = "/account";
     link.title = "Вы вошли как " + user.name;
   }
 }
 
-/** Адрес для возврата после входа: только страница этого же сайта. */
+/**
+ * Страница для возврата после входа (параметр ?next=cart).
+ * Принимаем только имя страницы этого же сайта: ссылка вида ?next=https://чужой-сайт
+ * не уведёт пользователя на другой сайт.
+ */
 function getReturnPage(fallback) {
   const next = new URLSearchParams(location.search).get("next");
-  return next && /^[a-z0-9-]+\.html$/.test(next) ? next : fallback;
+  return next && /^[a-z0-9-]+$/.test(next) ? next : fallback;
 }
 
 /* ---------- Форматирование ---------- */
@@ -168,7 +172,7 @@ function countCartItems(cart) {
 
 /** Показывает число блюд рядом с пунктом «Корзина» в шапке. */
 function updateCartCounter() {
-  const cartLink = document.querySelector('.main-nav a[href="cart.html"]');
+  const cartLink = document.querySelector('.main-nav a[href="/cart"]');
   if (!cartLink) return;
 
   let counter = cartLink.querySelector(".nav-count");
@@ -228,7 +232,7 @@ function createDishCard(dish, options) {
 
   const title = createElement("h3", "card__title");
   const link = createElement("a", "", dish.name);
-  link.href = "dish.html?id=" + dish.id;
+  link.href = "/dish?id=" + dish.id;
   title.append(link);
   body.append(title);
 

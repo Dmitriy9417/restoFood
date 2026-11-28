@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -83,6 +83,15 @@ async def add_headers(request: Request, call_next):
 
 # ---------- Страницы сайта ----------
 
+# Адреса страниц без расширения: /catalog отдаёт файл catalog.html.
+# Старые адреса вида /catalog.html переадресуются на новые (код 301),
+# чтобы сохранённые ссылки и закладки продолжали работать.
+
+def clean_url(file_name: str) -> str:
+    name = file_name.removesuffix(".html")
+    return "/" if name == "index" else "/" + name
+
+
 # HEAD — для проверки доступности сайта (мониторинг, curl -I)
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def index_page():
@@ -90,10 +99,15 @@ def index_page():
 
 
 @app.api_route("/{page_name}", methods=["GET", "HEAD"], include_in_schema=False)
-def site_page(page_name: str):
-    if page_name not in PAGES:
+def site_page(page_name: str, request: Request):
+    if page_name in PAGES and page_name != "404.html":
+        query = request.url.query
+        return RedirectResponse(clean_url(page_name) + ("?" + query if query else ""), status_code=301)
+
+    file_name = page_name + ".html"
+    if file_name not in PAGES or page_name in ("index", "404"):
         raise StarletteHTTPException(404)
-    return FileResponse(SITE_DIR / page_name)
+    return FileResponse(SITE_DIR / file_name)
 
 
 for folder in ("css", "js", "images"):

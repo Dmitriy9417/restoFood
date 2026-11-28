@@ -1,5 +1,5 @@
 /*
- * Страница блюда (dish.html?id=N):
+ * Страница блюда (/dish?id=N, файл dish.html):
  * данные блюда приходят с сервера (GET /api/dishes/N),
  * форма добавляет выбранное количество в корзину.
  */
@@ -84,7 +84,7 @@ function renderDishMessage(title, text, onRetry) {
     message.append(retry);
   } else {
     const link = createElement("a", "btn", "Открыть меню");
-    link.href = "catalog.html";
+    link.href = "/catalog";
     message.append(link);
   }
   document.getElementById("dish").replaceWith(message);
@@ -124,7 +124,7 @@ function enableBuyForm(dish) {
 
     success.replaceChildren(
       "Добавлено в корзину: " + quantity + " шт. ",
-      Object.assign(createElement("a", "", "Перейти в корзину"), { href: "cart.html" })
+      Object.assign(createElement("a", "", "Перейти в корзину"), { href: "/cart" })
     );
     success.hidden = false;
   });

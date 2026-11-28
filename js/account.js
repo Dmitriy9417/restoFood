@@ -37,7 +37,7 @@ function createOrderCard(order) {
   order.items.forEach(function (item) {
     const line = createElement("li");
     const link = createElement("a", "", item.name);
-    link.href = "dish.html?id=" + item.dishId;
+    link.href = "/dish?id=" + item.dishId;
     line.append(link, " × " + item.quantity, createElement("span", "", formatRubles(item.sum)));
     items.append(line);
   });
@@ -65,7 +65,7 @@ async function loadOrders() {
     }
   } catch (error) {
     if (error.status === 401) {
-      location.href = "login.html?next=account.html";
+      location.href = "/login?next=account";
       return;
     }
     const message = createElement("p", "load-state is-error");
@@ -79,7 +79,7 @@ async function logout() {
   button.disabled = true;
   try {
     await apiRequest("/api/logout", { method: "POST" });
-    location.href = "index.html";
+    location.href = "/";
   } catch (error) {
     button.disabled = false;
     showLoadState(accountStatus, "error", "Не удалось выйти. " + error.message);
@@ -97,7 +97,7 @@ async function startAccount() {
   }
 
   if (!user) {
-    location.href = "login.html?next=account.html";
+    location.href = "/login?next=account";
     return;
   }
 

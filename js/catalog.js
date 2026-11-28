@@ -198,7 +198,7 @@ enableAddToCartButtons(catalogGrid);
 
 async function startCatalog() {
   await loadCategories();
-  // Категорию можно передать в адресе: catalog.html?category=asia
+  // Категорию можно передать в адресе: /catalog?category=asia
   const startCategory = new URLSearchParams(location.search).get("category");
   const select = filtersForm.elements.category;
   if (startCategory && select.querySelector('option[value="' + CSS.escape(startCategory) + '"]')) {
