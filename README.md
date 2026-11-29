@@ -295,5 +295,3 @@ cd /opt/restofood
 cp .env.example .env && nano .env    # RESTOFOOD_COOKIE_SECURE=1 и тестовая учётная запись
 sudo bash deploy/deploy.sh           # контейнер, nginx, сертификат Let's Encrypt
 ```
-
-Обновление после новых коммитов — тот же `sudo bash deploy/deploy.sh`.
